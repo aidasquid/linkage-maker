@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- リンケージメーカーのアイコン: 長さの等しい棒でできた四面体の骨組み。1つの頂点はピン止め(赤)、1つはつまんでいる(黄)。
+       絵は中央の 60% に収めてある(角を丸く切る端末でも欠けない)。 -->
+  <rect width="512" height="512" fill="#14181f"/>
+  <g stroke="#c9ccd2" stroke-width="16" stroke-linecap="round" fill="none">
+    <path d="M150 340 L362 340" opacity="0.55"/>
+    <path d="M150 340 L256 150"/>
+    <path d="M362 340 L256 150"/>
+    <path d="M150 340 L270 392"/>
+    <path d="M362 340 L270 392"/>
+    <path d="M256 150 L270 392"/>
+  </g>
+  <circle cx="256" cy="150" r="30" fill="#ffc23d"/>
+  <circle cx="150" cy="340" r="26" fill="#ff6b5e"/>
+  <circle cx="362" cy="340" r="26" fill="#e8e4da"/>
+  <circle cx="270" cy="392" r="26" fill="#e8e4da"/>
+</svg>

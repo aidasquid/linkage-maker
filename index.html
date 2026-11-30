@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- 作成者: aidasquid (via Claude Code) / 作成日: 2026-11-30
+     説明: リンケージメーカーのページ。長さ1の棒を出してつなぎ、動く骨組み(リンケージ)や多面体の骨組みを作る。
+           sim.js(棒と継ぎ目の規則)と view.js(three.js で描く・操作)を読む。外への通信は無い。
+           保存した形は、このブラウザーの localStorage に置く(Ctrl+G のメニュー)。
+           PWA: manifest.webmanifest と sw.js(オフラインでも開けるよう、このページのファイルを控える)。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>リンケージメーカー</title>
+<meta name="description" content="長さ1の棒をつないで、動く骨組み(リンケージ)や多面体の骨組みを作るページ">
+<meta name="theme-color" content="#14181f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14181f; color: #e8e4da;
+    font-family: "Yu Gothic UI", "Noto Sans JP", sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  [hidden] { display: none !important; }
+  #hud { position: fixed; left: 14px; top: 12px; font-size: 14px; line-height: 1.7; pointer-events: none;
+    text-shadow: 0 1px 3px #000; }
+  #counts { font-size: 18px; font-variant-numeric: tabular-nums; }
+  #msg { color: #ffd479; min-height: 1.7em; }
+  #help { position: fixed; left: 14px; bottom: 12px; font-size: 13px; line-height: 1.7; color: #aeb6c2;
+    pointer-events: none; text-shadow: 0 1px 3px #000; }
+  #help b { color: #e8e4da; font-weight: 600; }
+  #menu { position: fixed; right: 0; top: 0; bottom: 0; width: 340px; max-width: 90vw; box-sizing: border-box;
+    padding: 14px; background: rgba(24, 29, 38, 0.96); border-left: 1px solid #39424f; overflow-y: auto; font-size: 13px; }
+  #menu h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  #menu .note { color: #aeb6c2; line-height: 1.6; margin: 0 0 10px; }
+  #store-note { color: #ff8a7a; }
+  #save-form { display: flex; gap: 6px; margin-bottom: 12px; }
+  #save-name { flex: 1; min-width: 0; padding: 6px 8px; background: #10141a; color: #e8e4da; border: 1px solid #39424f; border-radius: 4px; font: inherit; }
+  #menu button { padding: 5px 10px; background: #2b3441; color: #e8e4da; border: 1px solid #4a5565; border-radius: 4px; font: inherit; cursor: pointer; }
+  #menu button:hover { background: #38445a; }
+  .save { border-left: 2px solid #4a5565; padding: 6px 0 6px 10px; margin-bottom: 8px; }
+  .save.head { border-left-color: #ffc23d; }
+  .save-name { font-size: 14px; overflow-wrap: anywhere; }
+  .save-meta { color: #8e98a6; font-size: 12px; margin: 2px 0 6px; font-variant-numeric: tabular-nums; }
+  .save-btns { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="counts"></div>
+  <div id="msg"></div>
+</div>
+<div id="help">
+  <b>左ドラッグ</b>(頂点から、何も無い所へ): その向きへ長さ1の棒を出す<br>
+  <b>左ドラッグ</b>(頂点から頂点へ): 2つの頂点を1つにまとめる / <b>Shift</b> を押しながら: 間に辺を張る<br>
+  <b>左クリック</b>(頂点の上): ピン止めを付ける・外す(赤い頂点は、その場から動かない)<br>
+  <b>右ドラッグ</b>(頂点から): その頂点をつまんで動かす(棒の長さは変わらない)<br>
+  <b>Ctrl+左クリック</b>(頂点の上): その頂点を、隣の頂点たちの反対側へ写す(逆に折れた時の反転)<br>
+  <b>ホイールクリック</b>(辺の上): その辺を消す<br>
+  <b>左ドラッグ</b>(何も無い所): 回す / <b>ホイール</b>: 拡大・縮小<br>
+  <b>Ctrl+Z</b>: 戻す / <b>Ctrl+Y</b>: やり直す / <b>Ctrl+G</b>: 保存のメニュー
+</div>
+<div id="menu" hidden>
+  <h2>保存した形</h2>
+  <p class="note">今の形に名前を付けて保存します。保存は、元にした保存(●)の下にぶら下がります。Ctrl+G で閉じます。</p>
+  <p class="note" id="store-note"></p>
+  <form id="save-form">
+    <input id="save-name" type="text" maxlength="60" placeholder="名前(空なら頂点と辺の数)" autocomplete="off">
+    <button type="submit">保存</button>
+  </form>
+  <div id="saves"></div>
+</div>
+<script src="vendor/three.iife.min.js"></script>
+<script src="sim.js"></script>
+<script src="view.js"></script>
+<script>
+  // オフラインでも開けるよう、控えの係(サービスワーカー)を登録する。file:// で開いた時は登録できないので、何もしない。
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 登録できなくても、ページは動く */ });
+  }
+</script>
+</body>
+</html>
