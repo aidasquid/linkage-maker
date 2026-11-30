@@ -69,4 +69,5 @@
 
 ## ライセンス
 
+- このリポジトリのコードと文書は Apache License 2.0。全文は [`LICENSE`](LICENSE)。Copyright 2026 aidasquid
 - `vendor/three.iife.min.js` は three.js(MIT License)。全文は [`vendor/LICENSE-three.txt`](vendor/LICENSE-three.txt)。

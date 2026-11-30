@@ -19,5 +19,6 @@
 | `README.md` | 入口。遊び方・入れ方・試し方・Q&A |
 | `docs/design-01-linkage-maker.md` | 設計書(作りの分け方・なぜそうしたか・未実装) |
 | `docs/file-manifest.md` | この一覧 |
+| `LICENSE` | このリポジトリのライセンス(Apache License 2.0 の全文) |
 | `.gitignore` | 試しのデータと作業フォルダーを git から外す |
 | `.nojekyll` | GitHub Pages に、ファイルをそのまま配らせる印(空のファイル) |
